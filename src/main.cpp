@@ -1,6 +1,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <pcl/common/common.h>
 #include <pcl/filters/extract_indices.h>
 #include <pcl/filters/voxel_grid.h>
 #include <pcl/point_cloud.h>
@@ -96,6 +97,22 @@ int main(int argc, char **argv) {
   std::vector<pcl::PointIndices> clusters;
   ece.extract(clusters);
   std::cout << clusters.size() << " clusters found." << std::endl;
+
+  for (size_t i = 0; i < clusters.size(); ++i) {
+    pcl::PointIndices &cluster = clusters[i];
+    pcl::PointCloud<pcl::PointXYZI>::Ptr cluster_cloud(
+        new pcl::PointCloud<pcl::PointXYZI>);
+    for (auto idx : cluster.indices) {
+      cluster_cloud->push_back(non_ground->points[idx]);
+    }
+    pcl::PointXYZI min_pt, max_pt;
+    pcl::getMinMax3D(*cluster_cloud, min_pt, max_pt);
+
+    std::cout << "[Cluster " << i << "] " << cluster_cloud->size()
+              << " points, " << "box dimensions: x=" << max_pt.x - min_pt.x
+              << " y=" << max_pt.y - min_pt.y << " z=" << max_pt.z - min_pt.z
+              << "\n";
+  }
 
   return 0;
 }
