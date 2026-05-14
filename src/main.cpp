@@ -1,6 +1,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <pcl/filters/voxel_grid.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
 
@@ -44,7 +45,16 @@ int main(int argc, char **argv) {
       kitti_root / "sequences" / sequence / "velodyne" / "000000.bin";
 
   auto pcd = loadKittiBin(first_bin_path);
-  std::cout << pcd->size() << std::endl;
+  std::cout << "Loaded " << pcd->size() << " points." << std::endl;
+
+  pcl::VoxelGrid<pcl::PointXYZI> vg;
+  vg.setInputCloud(pcd);
+  vg.setLeafSize(0.2f, 0.2f, 0.2f);
+
+  pcl::PointCloud<pcl::PointXYZI>::Ptr filtered(
+      new pcl::PointCloud<pcl::PointXYZI>);
+  vg.filter(*filtered);
+  std::cout << "Filtered to " << filtered->size() << " points." << std::endl;
 
   return 0;
 }
