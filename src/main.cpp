@@ -1,0 +1,50 @@
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <pcl/point_cloud.h>
+#include <pcl/point_types.h>
+
+namespace fs = std::filesystem;
+
+pcl::PointCloud<pcl::PointXYZI>::Ptr loadKittiBin(const fs::path &bin_path) {
+  pcl::PointCloud<pcl::PointXYZI>::Ptr pcd(
+      new pcl::PointCloud<pcl::PointXYZI>());
+
+  std::ifstream ifs(bin_path, std::ios::binary);
+  if (!ifs) {
+    std::cerr << "bin file not found: " << bin_path << "\n";
+    return pcd;
+  }
+
+  float arr[4];
+  while (ifs.read(reinterpret_cast<char *>(arr), 4 * sizeof(float))) {
+    pcl::PointXYZI point;
+
+    point.x = arr[0];
+    point.y = arr[1];
+    point.z = arr[2];
+    point.intensity = arr[3];
+
+    pcd->push_back(point);
+  }
+
+  return pcd;
+}
+
+int main(int argc, char **argv) {
+  if (argc < 3) {
+    std::cerr << "Usage: " << argv[0] << " <kitti_root> <sequence>\n";
+    std::cerr << "Example: " << argv[0] << " data/kitti 00\n";
+    return 1;
+  }
+
+  const fs::path kitti_root = argv[1];
+  const std::string sequence = argv[2];
+  const fs::path first_bin_path =
+      kitti_root / "sequences" / sequence / "velodyne" / "000000.bin";
+
+  auto pcd = loadKittiBin(first_bin_path);
+  std::cout << pcd->size() << std::endl;
+
+  return 0;
+}
