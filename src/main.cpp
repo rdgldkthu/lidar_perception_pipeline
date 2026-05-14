@@ -1,9 +1,11 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <pcl/filters/extract_indices.h>
 #include <pcl/filters/voxel_grid.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
+#include <pcl/segmentation/sac_segmentation.h>
 
 namespace fs = std::filesystem;
 
@@ -55,6 +57,28 @@ int main(int argc, char **argv) {
       new pcl::PointCloud<pcl::PointXYZI>);
   vg.filter(*filtered);
   std::cout << "Filtered to " << filtered->size() << " points." << std::endl;
+
+  pcl::SACSegmentation<pcl::PointXYZI> sacseg;
+  sacseg.setInputCloud(filtered);
+  sacseg.setModelType(pcl::SACMODEL_PLANE);
+  sacseg.setMethodType(pcl::SAC_RANSAC);
+  sacseg.setMaxIterations(100);
+  sacseg.setDistanceThreshold(0.3);
+
+  pcl::PointIndices::Ptr indices(new pcl::PointIndices);
+  pcl::ModelCoefficients::Ptr coefs(new pcl::ModelCoefficients);
+  sacseg.segment(*indices, *coefs);
+
+  pcl::ExtractIndices<pcl::PointXYZI> extind;
+  extind.setInputCloud(filtered);
+  extind.setIndices(indices);
+  extind.setNegative(true);
+
+  pcl::PointCloud<pcl::PointXYZI>::Ptr non_ground(
+      new pcl::PointCloud<pcl::PointXYZI>);
+  extind.filter(*non_ground);
+  std::cout << "Non-ground has " << non_ground->size() << " points."
+            << std::endl;
 
   return 0;
 }
