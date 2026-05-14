@@ -5,6 +5,8 @@
 #include <pcl/filters/voxel_grid.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
+#include <pcl/search/kdtree.h>
+#include <pcl/segmentation/extract_clusters.h>
 #include <pcl/segmentation/sac_segmentation.h>
 
 namespace fs = std::filesystem;
@@ -79,6 +81,21 @@ int main(int argc, char **argv) {
   extind.filter(*non_ground);
   std::cout << "Non-ground has " << non_ground->size() << " points."
             << std::endl;
+
+  pcl::search::KdTree<pcl::PointXYZI>::Ptr kdtree(
+      new pcl::search::KdTree<pcl::PointXYZI>);
+  kdtree->setInputCloud(non_ground);
+
+  pcl::EuclideanClusterExtraction<pcl::PointXYZI> ece;
+  ece.setInputCloud(non_ground);
+  ece.setClusterTolerance(0.5);
+  ece.setMinClusterSize(10);
+  ece.setMaxClusterSize(25000);
+  ece.setSearchMethod(kdtree);
+
+  std::vector<pcl::PointIndices> clusters;
+  ece.extract(clusters);
+  std::cout << clusters.size() << " clusters found." << std::endl;
 
   return 0;
 }
