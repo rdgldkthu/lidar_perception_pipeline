@@ -80,19 +80,20 @@ std::tuple<double, double, double> hsv2rgb(double hue) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 3) {
-    std::cerr << "Usage: " << argv[0] << " <kitti_root> <sequence>\n";
-    std::cerr << "Example: " << argv[0] << " data/kitti 00\n";
+  if (argc < 2) {
+    std::cerr << "Usage: " << argv[0] << " <bin_path>\n";
     return 1;
   }
 
-  const fs::path kitti_root = argv[1];
-  const std::string sequence = argv[2];
-  const fs::path first_bin_path =
-      kitti_root / "sequences" / sequence / "velodyne" / "000000.bin";
+  const fs::path bin_path = argv[1];
 
-  auto pcd = loadKittiBin(first_bin_path);
-  std::cout << "Loaded " << pcd->size() << " points." << std::endl;
+  auto pcd = loadKittiBin(bin_path);
+  if (pcd->size()) {
+    std::cout << "Loaded " << pcd->size() << " points." << std::endl;
+  } else {
+    std::cerr << "No points loaded.\n";
+    return 1;
+  }
 
   pcl::VoxelGrid<pcl::PointXYZI> vg;
   vg.setInputCloud(pcd);
