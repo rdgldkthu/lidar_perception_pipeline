@@ -28,13 +28,7 @@ cmake .. && make -j$(nproc)
 ## Usage
 
 ```bash
-./lidar_perception <kitti_root> <sequence>
+./lidar_perception <path/to/frame.bin>
 # example:
-./lidar_perception data/kitti 00
-```
-
-Expects the standard KITTI odometry layout:
-
-```
-<kitti_root>/sequences/<sequence>/velodyne/000000.bin
+./lidar_perception data/kitti/sequences/00/velodyne/000000.bin
 ```
