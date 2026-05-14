@@ -9,6 +9,8 @@
 #include <pcl/search/kdtree.h>
 #include <pcl/segmentation/extract_clusters.h>
 #include <pcl/segmentation/sac_segmentation.h>
+#include <pcl/visualization/pcl_visualizer.h>
+#include <tuple>
 
 namespace fs = std::filesystem;
 
@@ -35,6 +37,46 @@ pcl::PointCloud<pcl::PointXYZI>::Ptr loadKittiBin(const fs::path &bin_path) {
   }
 
   return pcd;
+}
+
+std::tuple<double, double, double> hsv2rgb(double hue) {
+  double h = hue / 60.0;
+  int sector = (int)h;
+  double f = h - sector;
+  double r = 0, g = 0, b = 0;
+  switch (sector % 6) {
+  case 0:
+    r = 255;
+    g = f * 255;
+    b = 0;
+    break;
+  case 1:
+    r = (1 - f) * 255;
+    g = 255;
+    b = 0;
+    break;
+  case 2:
+    r = 0;
+    g = 255;
+    b = f * 255;
+    break;
+  case 3:
+    r = 0;
+    g = (1 - f) * 255;
+    b = 255;
+    break;
+  case 4:
+    r = f * 255;
+    g = 0;
+    b = 255;
+    break;
+  case 5:
+    r = 255;
+    g = 0;
+    b = (1 - f) * 255;
+    break;
+  }
+  return {r, g, b};
 }
 
 int main(int argc, char **argv) {
@@ -98,6 +140,9 @@ int main(int argc, char **argv) {
   ece.extract(clusters);
   std::cout << clusters.size() << " clusters found." << std::endl;
 
+  pcl::visualization::PCLVisualizer vis("LiDAR Clusters");
+  vis.setBackgroundColor(0, 0, 0);
+
   for (size_t i = 0; i < clusters.size(); ++i) {
     pcl::PointIndices &cluster = clusters[i];
     pcl::PointCloud<pcl::PointXYZI>::Ptr cluster_cloud(
@@ -105,14 +150,32 @@ int main(int argc, char **argv) {
     for (auto idx : cluster.indices) {
       cluster_cloud->push_back(non_ground->points[idx]);
     }
+
+    double hue = (360.0 / clusters.size()) * (i + 0.5);
+    auto [r, g, b] = hsv2rgb(hue);
+
+    pcl::visualization::PointCloudColorHandlerCustom<pcl::PointXYZI>
+        color_handler(cluster_cloud, r, g, b);
+
+    vis.addPointCloud(cluster_cloud, color_handler,
+                      "cloud_" + std::to_string(i));
+
     pcl::PointXYZI min_pt, max_pt;
     pcl::getMinMax3D(*cluster_cloud, min_pt, max_pt);
 
-    std::cout << "[Cluster " << i << "] " << cluster_cloud->size()
-              << " points, " << "box dimensions: x=" << max_pt.x - min_pt.x
-              << " y=" << max_pt.y - min_pt.y << " z=" << max_pt.z - min_pt.z
-              << "\n";
+    vis.addCube(min_pt.x, max_pt.x, min_pt.y, max_pt.y, min_pt.z, max_pt.z,
+                r / 255.0, g / 255.0, b / 255.0, "cube_" + std::to_string(i));
+    vis.setShapeRenderingProperties(
+        pcl::visualization::PCL_VISUALIZER_REPRESENTATION,
+        pcl::visualization::PCL_VISUALIZER_REPRESENTATION_WIREFRAME,
+        "cube_" + std::to_string(i));
+
+    // std::cout << "[Cluster " << i << "] " << cluster_cloud->size()
+    //           << " points, " << "box dimensions: x=" << max_pt.x - min_pt.x
+    //           << " y=" << max_pt.y - min_pt.y << " z=" << max_pt.z - min_pt.z
+    //           << "\n";
   }
+  vis.spin();
 
   return 0;
 }
